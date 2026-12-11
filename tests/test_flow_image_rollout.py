@@ -102,14 +102,15 @@ class ImageModelCatalogTests(unittest.TestCase):
             name: entry
             for name, entry in MODEL_CONFIG.items()
             if name.startswith(primary_prefix)
+            and not name.startswith("gemini-3.1-flash-image-thinking-")
         }
         lite = {
             name: entry
             for name, entry in MODEL_CONFIG.items()
             if name.startswith(lite_prefix)
         }
-        self.assertEqual(len(primary), 15)
-        self.assertEqual(len(lite), 15)
+        self.assertEqual(len(primary), 56)
+        self.assertEqual(len(lite), 56)
         for name, entry in primary.items():
             counterpart = lite[name.replace(primary_prefix, lite_prefix, 1)]
             self.assertEqual(entry["model_name"], "BELUGA")
@@ -133,7 +134,14 @@ class ImageModelCatalogTests(unittest.TestCase):
                 for entry in MODEL_CONFIG.values()
                 if entry["type"] == "image"
             },
-            {"BELUGA", "HARBOR_SEAL", "GEM_PIX_2"},
+            {
+                "BELUGA",
+                "BELUGA_THINKING_LOW",
+                "BELUGA_THINKING_MED",
+                "BELUGA_THINKING_HIGH",
+                "HARBOR_SEAL",
+                "GEM_PIX_2",
+            },
         )
         for name in (
             "imagen-4.0-generate-preview-landscape",
@@ -257,8 +265,8 @@ class ImageModelRolloutTests(unittest.IsolatedAsyncioTestCase):
             ("IMAGE_ASPECT_RATIO_LANDSCAPE", 3),
             ("IMAGE_ASPECT_RATIO_PORTRAIT", 2),
             ("IMAGE_ASPECT_RATIO_SQUARE", 1),
-            ("IMAGE_ASPECT_RATIO_LANDSCAPE_FOUR_THREE", 4),
-            ("IMAGE_ASPECT_RATIO_PORTRAIT_THREE_FOUR", 5),
+            ("IMAGE_ASPECT_RATIO_LANDSCAPE_FOUR_THREE", 5),
+            ("IMAGE_ASPECT_RATIO_PORTRAIT_THREE_FOUR", 4),
         )
         for mode in ("browser", "personal"):
             for model in ("BELUGA", "HARBOR_SEAL", "GEM_PIX_2"):
@@ -302,6 +310,8 @@ class ImageModelRolloutTests(unittest.IsolatedAsyncioTestCase):
                             ][1][0]
                             self.assertEqual(request[5], model)
                             self.assertEqual(request[4], aspect_enum)
+                            self.assertEqual(len(request), 15 if references else 14)
+                            self.assertEqual(request[14:], [4] if references else [])
                             self.assertEqual(
                                 request[2],
                                 [["reference", None, None, None, 1]]
