@@ -398,6 +398,18 @@ async def test_page(request: Request):
     return HTMLResponse(content="<h1>Test Page Not Found</h1>", status_code=404)
 
 
+@app.get("/api-docs", response_class=HTMLResponse)
+async def api_docs_page(request: Request):
+    """Web API documentation page"""
+    guard_response = _ensure_admin_page_session(request)
+    if guard_response is not None:
+        return guard_response
+    docs_file = static_path / "api_docs.html"
+    if docs_file.exists():
+        return _static_page_response(docs_file)
+    return HTMLResponse(content="<h1>API Docs Not Found</h1>", status_code=404)
+
+
 @app.get("/metrics")
 async def metrics():
     """Prometheus metrics endpoint for the main Flow2API service."""

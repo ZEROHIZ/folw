@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<!--
+核心职责：Flow2API 网页版 API 接口文档页面。
+主要功能：展示鉴权方式、OpenAI/Gemini 兼容接口、Nano Banana 3（Thinking/14种比例/2K-8K/局部编辑）、Flow 图层拆解/分层SVG/对象分割接口及视频模型调用示例，并提供一键复制代码功能。
+-->
+<html lang="zh-CN" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 文档 - Flow2API</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { scroll-behavior: smooth; }
+        pre { tab-size: 2; }
+        .code-wrap { position: relative; }
+        .copy-btn { transition: all .15s ease; }
+    </style>
+    <script>
+        tailwind.config={theme:{extend:{colors:{border:"hsl(0 0% 89%)",input:"hsl(0 0% 89%)",ring:"hsl(0 0% 3.9%)",background:"hsl(0 0% 100%)",foreground:"hsl(0 0% 3.9%)",primary:{DEFAULT:"hsl(0 0% 9%)",foreground:"hsl(0 0% 98%)"},secondary:{DEFAULT:"hsl(0 0% 96.1%)",foreground:"hsl(0 0% 9%)"},muted:{DEFAULT:"hsl(0 0% 96.1%)",foreground:"hsl(0 0% 45.1%)"},destructive:{DEFAULT:"hsl(0 84.2% 60.2%)",foreground:"hsl(0 0% 98%)"}}}}}
+    </script>
+</head>
+<body class="min-h-full bg-background text-foreground antialiased">
+    <!-- 顶部导航 -->
+    <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur">
+        <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+            <div class="flex items-center gap-3">
+                <span class="font-bold text-xl">Flow2API</span>
+                <span class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">API 文档</span>
+            </div>
+            <nav class="flex items-center gap-6 text-sm font-medium">
+                <a href="/manage" class="text-muted-foreground hover:text-foreground transition-colors">管理控制台</a>
+                <a href="/test" class="text-muted-foreground hover:text-foreground transition-colors">测试页面</a>
+                <a href="/api-docs" class="text-foreground border-b-2 border-primary py-4">API 文档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="mx-auto max-w-7xl px-6 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- 左侧目录 -->
+            <aside class="lg:col-span-3">
+                <div class="sticky top-20 rounded-lg border border-border bg-background p-4 space-y-1 text-sm">
+                    <div class="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-2">目录导航</div>
+                    <a href="#auth" class="block rounded-md px-2 py-1.5 hover:bg-secondary">1. 基础信息与鉴权</a>
+                    <a href="#models-api" class="block rounded-md px-2 py-1.5 hover:bg-secondary">2. 模型查询接口</a>
+                    <a href="#openai" class="block rounded-md px-2 py-1.5 hover:bg-secondary">3. OpenAI 兼容接口</a>
+                    <a href="#gemini" class="block rounded-md px-2 py-1.5 hover:bg-secondary">4. Gemini 官方接口</a>
+                    <a href="#banana3" class="block rounded-md px-2 py-1.5 hover:bg-secondary font-medium">5. Nano Banana 3 &amp; 14种比例</a>
+                    <a href="#layers" class="block rounded-md px-2 py-1.5 hover:bg-secondary font-medium">6. 图层 / SVG / 分割 / 放大</a>
+                    <a href="#video" class="block rounded-md px-2 py-1.5 hover:bg-secondary">7. 视频生成 (Veo / Omni 1.2)</a>
+                    <a href="#errors" class="block rounded-md px-2 py-1.5 hover:bg-secondary">8. 状态码说明</a>
+                </div>
+            </aside>
+
+            <!-- 右侧正文 -->
+            <main class="lg:col-span-9 space-y-8">
+                <!-- 1. 基础信息与鉴权 -->
+                <section id="auth" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-4">
+                    <h2 class="text-lg font-bold">1. 基础信息与鉴权</h2>
+                    <p class="text-sm text-muted-foreground">
+                        当前服务地址：<code id="currentOrigin" class="rounded bg-secondary px-1.5 py-0.5 text-foreground font-mono">http://127.0.0.1:8000</code>
+                        · 数据格式：<code class="rounded bg-secondary px-1.5 py-0.5 font-mono">application/json</code>（流式为 <code class="rounded bg-secondary px-1.5 py-0.5 font-mono">text/event-stream</code>）
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-border text-left text-muted-foreground">
+                                    <th class="py-2 pr-4 font-medium">鉴权方式</th>
+                                    <th class="py-2 pr-4 font-medium">位置</th>
+                                    <th class="py-2 font-medium">示例</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Bearer Token（推荐）</td>
+                                    <td class="py-2 pr-4">Header</td>
+                                    <td class="py-2 font-mono text-xs">Authorization: Bearer &lt;API_KEY&gt;</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Gemini Header</td>
+                                    <td class="py-2 pr-4">Header</td>
+                                    <td class="py-2 font-mono text-xs">x-goog-api-key: &lt;API_KEY&gt;</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Query 参数</td>
+                                    <td class="py-2 pr-4">URL Query</td>
+                                    <td class="py-2 font-mono text-xs">?key=&lt;API_KEY&gt;</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 2. 模型查询接口 -->
+                <section id="models-api" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-4">
+                    <h2 class="text-lg font-bold">2. 模型查询接口</h2>
+                    <div class="grid gap-3 md:grid-cols-2 text-sm">
+                        <div class="rounded-md border border-border p-3">
+                            <div class="font-mono text-xs font-semibold">GET /v1/models</div>
+                            <p class="text-muted-foreground mt-1 text-xs">OpenAI 格式，列出全部已注册的生图、视频、图层/SVG/分割模型。</p>
+                        </div>
+                        <div class="rounded-md border border-border p-3">
+                            <div class="font-mono text-xs font-semibold">GET /v1/models/aliases</div>
+                            <p class="text-muted-foreground mt-1 text-xs">列出支持通过 <code class="font-mono">generationConfig</code> 动态解析的基础别名。</p>
+                        </div>
+                        <div class="rounded-md border border-border p-3">
+                            <div class="font-mono text-xs font-semibold">GET /v1beta/models · GET /models</div>
+                            <p class="text-muted-foreground mt-1 text-xs">Gemini 官方格式的模型列表。</p>
+                        </div>
+                        <div class="rounded-md border border-border p-3">
+                            <div class="font-mono text-xs font-semibold">GET /v1beta/models/{model}</div>
+                            <p class="text-muted-foreground mt-1 text-xs">Gemini 官方格式的单个模型详情。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. OpenAI 兼容接口 -->
+                <section id="openai" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold">3. OpenAI 兼容生成接口</h2>
+                        <span class="rounded bg-primary px-2 py-0.5 text-xs font-mono text-primary-foreground">POST /v1/chat/completions</span>
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        统一入口，支持文生图、图生图、局部编辑（<code class="font-mono">segmentEdits</code>）、分层 SVG、拆图层、对象分割、文生视频、首尾帧/参考图视频及视频续写。
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-border text-left text-muted-foreground">
+                                    <th class="py-2 pr-4 font-medium">字段</th>
+                                    <th class="py-2 pr-4 font-medium">类型</th>
+                                    <th class="py-2 font-medium">说明</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border text-xs">
+                                <tr><td class="py-2 pr-4 font-mono">model</td><td class="py-2 pr-4">string</td><td class="py-2">必填。完整模型名或基础别名（如 <code class="font-mono">nano-banana-3</code>、<code class="font-mono">omni-1.2-flash</code>）</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">messages</td><td class="py-2 pr-4">array</td><td class="py-2">支持纯文本或 <code class="font-mono">[{type:"text"}, {type:"image_url", image_url:{url}}]</code>；支持 <code class="font-mono">extend://MEDIA_ID</code> 续写视频</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">stream</td><td class="py-2 pr-4">boolean</td><td class="py-2">是否开启 SSE 流式响应，默认 <code class="font-mono">false</code></td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">generationConfig</td><td class="py-2 pr-4">object</td><td class="py-2">支持 <code class="font-mono">imageConfig.{aspectRatio, imageSize, segmentEdits}</code>、<code class="font-mono">thinkingConfig.thinkingLevel</code>、<code class="font-mono">responseMimeType</code></td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">size / quality</td><td class="py-2 pr-4">string</td><td class="py-2">OpenAI 兼容字段：<code class="font-mono">size</code> 自动匹配最接近比例；<code class="font-mono">quality</code> 映射 <code class="font-mono">medium→2k</code>、<code class="font-mono">high/hd/ultra→4k</code></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-xs text-muted-foreground bg-secondary/60 rounded-md p-3 space-y-1">
+                        <div><strong>非流式返回格式：</strong></div>
+                        <div>• 图片 / SVG：<code class="font-mono">choices[0].message.content</code> 为 <code class="font-mono">![Generated Image](https://...)</code>（SVG 为 <code class="font-mono">data:image/svg+xml;base64,...</code>）</div>
+                        <div>• 视频：<code class="font-mono">choices[0].message.content</code> 为 <code class="font-mono">```html\n&lt;video src='https://...' controls&gt;&lt;/video&gt;\n```</code></div>
+                        <div>• 图层 / 分割：<code class="font-mono">choices[0].message.content</code> 为 JSON 字符串</div>
+                    </div>
+                </section>
+
+                <!-- 4. Gemini 官方兼容接口 -->
+                <section id="gemini" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-4">
+                    <h2 class="text-lg font-bold">4. Gemini 官方兼容接口</h2>
+                    <div class="grid gap-3 md:grid-cols-2 text-xs font-mono">
+                        <div class="rounded-md border border-border p-3">POST /v1beta/models/{model}:generateContent<br><span class="text-muted-foreground">或 POST /models/{model}:generateContent</span></div>
+                        <div class="rounded-md border border-border p-3">POST /v1beta/models/{model}:streamGenerateContent<br><span class="text-muted-foreground">或 POST /models/{model}:streamGenerateContent</span></div>
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        完整兼容 <code class="font-mono">systemInstruction</code>、<code class="font-mono">contents[].parts[].{text, inlineData, fileData}</code> 以及 <code class="font-mono">generationConfig</code>。成功返回标准 <code class="font-mono">candidates[0].content.parts</code>。
+                    </p>
+                </section>
+
+                <!-- 5. Nano Banana 3 -->
+                <section id="banana3" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-5">
+                    <h2 class="text-lg font-bold">5. Nano Banana 3（Thinking / 14种比例 / 2K·4K·8K / 局部编辑）</h2>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-border text-left text-muted-foreground">
+                                    <th class="py-2 pr-4 font-medium">模型名 / 别名</th>
+                                    <th class="py-2 pr-4 font-medium">底层模型</th>
+                                    <th class="py-2 font-medium">说明</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr><td class="py-2 pr-4 font-mono">nano-banana-3 / nano-banana-2.1 / gemini-3.1-flash-image</td><td class="py-2 pr-4 font-mono">BELUGA</td><td class="py-2">Nano Banana 3（默认），支持 14 种比例与 1k/2k/4k/8k</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">nano-banana-pro / gemini-3.0-pro-image</td><td class="py-2 pr-4 font-mono">GEM_PIX_2</td><td class="py-2">Nano Banana Pro，支持 14 种比例与 1k/2k/4k/8k</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">nano-banana-2-lite / gemini-3.1-flash-lite-image</td><td class="py-2 pr-4 font-mono">BELUGA Lite</td><td class="py-2">轻量快速版</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">gemini-3.1-flash-image-thinking-{low,medium,high}</td><td class="py-2 pr-4 font-mono">BELUGA_THINKING_*</td><td class="py-2">显式 Thinking 深度档位；也可使用 <code class="font-mono">nano-banana-3</code> 配合 <code class="font-mono">thinkingConfig.thinkingLevel</code></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="text-xs text-muted-foreground bg-secondary/60 rounded-md p-3 space-y-1">
+                        <div><strong>2K / 4K / 8K 策略：</strong><code class="font-mono">2k</code> 在 Plus+ 且无 <code class="font-mono">segmentEdits</code> 时优先原生 2K（失败/Free 自动回退放大）；<code class="font-mono">4k</code> 走 4K 放大；<code class="font-mono">8k</code> 走 8K 异步放大（需 Ultra 账号）。</div>
+                        <div><strong>全部 14 种比例 (<code class="font-mono">aspectRatio</code>)：</strong>
+                            <code class="font-mono">16:9</code> (landscape), <code class="font-mono">9:16</code> (portrait), <code class="font-mono">1:1</code> (square), <code class="font-mono">4:3</code> (four-three), <code class="font-mono">3:4</code> (three-four), <code class="font-mono">2:3</code> (two-three), <code class="font-mono">3:2</code> (three-two), <code class="font-mono">4:5</code> (four-five), <code class="font-mono">5:4</code> (five-four), <code class="font-mono">21:9</code> (ultrawide), <code class="font-mono">1:4</code> (one-four), <code class="font-mono">4:1</code> (four-one), <code class="font-mono">1:8</code> (one-eight), <code class="font-mono">8:1</code> (eight-one)
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-semibold mb-2">调用示例：Nano Banana 3（Thinking + 21:9 + 2K + 可选局部编辑 segmentEdits）</div>
+                        <div class="code-wrap">
+                            <button onclick="copyCode(this)" class="copy-btn absolute right-2 top-2 rounded bg-background/90 border border-border px-2 py-1 text-xs hover:bg-secondary">复制</button>
+                            <pre class="rounded-md bg-zinc-950 text-zinc-100 p-4 text-xs overflow-x-auto"><code class="api-url-code">curl -X POST __ORIGIN__/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "model": "nano-banana-3",
+    "messages": [
+      { "role": "user", "content": "赛博朋克雨夜高架桥，电影感光影" }
+    ],
+    "generationConfig": {
+      "thinkingConfig": { "thinkingLevel": "MEDIUM" },
+      "imageConfig": {
+        "aspectRatio": "21:9",
+        "imageSize": "2k"
+      }
+    },
+    "stream": false
+  }'</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. 图层 / SVG / 分割 / 放大 -->
+                <section id="layers" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-5">
+                    <h2 class="text-lg font-bold">6. Flow 图层拆解 / 分层 SVG / 对象分割 / 超分放大</h2>
+                    <p class="text-sm text-muted-foreground">
+                        支持两种调用方式：<strong>① 专用 REST 接口</strong>（推荐，直接返回结构化 JSON，支持传 <code class="font-mono">image</code> Base64/URL 或已有 <code class="font-mono">mediaId</code>）；<strong>② 统一 <code class="font-mono">/v1/chat/completions</code></strong> 指定对应模型名。
+                    </p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-border text-left text-muted-foreground">
+                                    <th class="py-2 pr-4 font-medium">能力</th>
+                                    <th class="py-2 pr-4 font-medium">专用接口</th>
+                                    <th class="py-2 pr-4 font-medium">统一对话模型名</th>
+                                    <th class="py-2 font-medium">核心参数</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">对象分割</td>
+                                    <td class="py-2 pr-4 font-mono">POST /v1/flow/images/segments</td>
+                                    <td class="py-2 pr-4 font-mono">gemini-flow-segments</td>
+                                    <td class="py-2"><code class="font-mono">image</code> 或 <code class="font-mono">mediaId</code>（必填其一），可选 <code class="font-mono">aspectRatio</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">图像拆图层</td>
+                                    <td class="py-2 pr-4 font-mono">POST /v1/flow/images/decompose-layers</td>
+                                    <td class="py-2 pr-4 font-mono">gemini-flow-layers</td>
+                                    <td class="py-2"><code class="font-mono">image</code> 或 <code class="font-mono">mediaId</code>（必填其一），可选 <code class="font-mono">prompt</code>、<code class="font-mono">aspectRatio</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">生成分层 SVG</td>
+                                    <td class="py-2 pr-4 font-mono">POST /v1/flow/images/svg</td>
+                                    <td class="py-2 pr-4 font-mono">gemini-flow-svg</td>
+                                    <td class="py-2"><code class="font-mono">prompt</code>（必填），可选 <code class="font-mono">image</code>/<code class="font-mono">mediaId</code>/<code class="font-mono">referenceMediaIds</code>/<code class="font-mono">aspectRatio</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">查询分层 SVG</td>
+                                    <td class="py-2 pr-4 font-mono">GET /v1/flow/images/svg/{media_id}</td>
+                                    <td class="py-2 pr-4 text-muted-foreground">-</td>
+                                    <td class="py-2">路径参数 <code class="font-mono">media_id</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">图片超分放大</td>
+                                    <td class="py-2 pr-4 font-mono">POST /v1/flow/images/upsample</td>
+                                    <td class="py-2 pr-4 text-muted-foreground">模型后缀 -2k/-4k/-8k</td>
+                                    <td class="py-2"><code class="font-mono">image</code> 或 <code class="font-mono">mediaId</code>，<code class="font-mono">resolution</code>（<code class="font-mono">2k</code>/<code class="font-mono">4k</code>/<code class="font-mono">8k</code>）</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <div class="text-xs font-semibold mb-2">示例 A：图像拆图层（专用接口）</div>
+                            <div class="code-wrap">
+                                <button onclick="copyCode(this)" class="copy-btn absolute right-2 top-2 rounded bg-background/90 border border-border px-2 py-1 text-xs hover:bg-secondary">复制</button>
+                                <pre class="rounded-md bg-zinc-950 text-zinc-100 p-4 text-xs overflow-x-auto"><code class="api-url-code">curl -X POST __ORIGIN__/v1/flow/images/decompose-layers \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "image": "data:image/png;base64,BASE64_DATA",
+    "prompt": "拆分前景人物与背景建筑",
+    "aspectRatio": "16:9"
+  }'</code></pre>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold mb-2">示例 B：生成分层 SVG（专用接口）</div>
+                            <div class="code-wrap">
+                                <button onclick="copyCode(this)" class="copy-btn absolute right-2 top-2 rounded bg-background/90 border border-border px-2 py-1 text-xs hover:bg-secondary">复制</button>
+                                <pre class="rounded-md bg-zinc-950 text-zinc-100 p-4 text-xs overflow-x-auto"><code class="api-url-code">curl -X POST __ORIGIN__/v1/flow/images/svg \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "prompt": "扁平矢量科技感火箭图标，分层清晰",
+    "aspectRatio": "1:1"
+  }'</code></pre>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold mb-2">示例 C：对象分割（专用接口）</div>
+                            <div class="code-wrap">
+                                <button onclick="copyCode(this)" class="copy-btn absolute right-2 top-2 rounded bg-background/90 border border-border px-2 py-1 text-xs hover:bg-secondary">复制</button>
+                                <pre class="rounded-md bg-zinc-950 text-zinc-100 p-4 text-xs overflow-x-auto"><code class="api-url-code">curl -X POST __ORIGIN__/v1/flow/images/segments \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "image": "data:image/png;base64,BASE64_DATA"
+  }'</code></pre>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold mb-2">示例 D：通过统一对话接口拆图层</div>
+                            <div class="code-wrap">
+                                <button onclick="copyCode(this)" class="copy-btn absolute right-2 top-2 rounded bg-background/90 border border-border px-2 py-1 text-xs hover:bg-secondary">复制</button>
+                                <pre class="rounded-md bg-zinc-950 text-zinc-100 p-4 text-xs overflow-x-auto"><code class="api-url-code">curl -X POST __ORIGIN__/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "model": "gemini-flow-layers",
+    "messages": [{
+      "role": "user",
+      "content": [
+        { "type": "image_url", "image_url": { "url": "data:image/png;base64,BASE64_DATA" } }
+      ]
+    }]
+  }'</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. 视频生成 -->
+                <section id="video" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-4">
+                    <h2 class="text-lg font-bold">7. 视频生成（Veo 3.1 / Omni 1.2 Flash）</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-border text-left text-muted-foreground">
+                                    <th class="py-2 pr-4 font-medium">模型名</th>
+                                    <th class="py-2 font-medium">能力说明</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-border">
+                                <tr><td class="py-2 pr-4 font-mono">veo-3.1-{lite,fast,quality}-{4,6,8}s-{landscape,portrait}</td><td class="py-2">Veo 3.1 文生视频（简写默认 8s 横屏）</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">veo-3.1-{lite,fast,quality}-i2v-{4,6}s-{landscape,portrait}</td><td class="py-2">Veo 3.1 首帧 / 首尾帧（传 1~2 张图）</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">veo-3.1-{lite,fast}-r2v-8s-{landscape,portrait}</td><td class="py-2">Veo 3.1 多参考图视频（最多 3 张）</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">omni-1.2-flash / omni-1.2-flash-{3..15}s-{landscape,portrait}</td><td class="py-2">Omni 1.2 Flash（0~3 张图自动切换；3~10s 免费可用，11~15s 需 Plus+）</td></tr>
+                                <tr><td class="py-2 pr-4 font-mono">omni-1.2-flash-extend-{3..10}s-{landscape,portrait}</td><td class="py-2">Omni 1.2 原生音画续写（传 <code class="font-mono">extend://MEDIA_ID</code>，自动绑定源账号与项目）</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 8. 状态码说明 -->
+                <section id="errors" class="scroll-mt-20 rounded-lg border border-border p-6 space-y-3">
+                    <h2 class="text-lg font-bold">8. 状态码说明</h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">200</span> · 生成成功</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">400</span> · 参数错误 / 模型不支持</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">401</span> · API Key 无效或缺失</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">403</span> · 账号 Tier 等级不足</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">499</span> · 排队任务已取消</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">500</span> · 服务端内部异常</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">503</span> · 无可用 Token（禁用/冷却/耗尽）</div>
+                        <div class="rounded border border-border p-2.5"><span class="font-mono font-bold">504</span> · 队列等待超时</div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const origin = window.location.origin;
+            const originEl = document.getElementById('currentOrigin');
+            if (originEl) originEl.textContent = origin;
+            document.querySelectorAll('.api-url-code').forEach((el) => {
+                el.textContent = el.textContent.replaceAll('__ORIGIN__', origin);
+            });
+        })();
+
+        function copyCode(btn) {
+            const code = btn.parentElement.querySelector('code')?.textContent || '';
+            navigator.clipboard.writeText(code).then(() => {
+                const old = btn.textContent;
+                btn.textContent = '已复制';
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            });
+        }
+    </script>
+</body>
+</html>
+
